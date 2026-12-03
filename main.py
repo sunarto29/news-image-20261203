@@ -20,6 +20,7 @@ the Python standard library, needs no network, and writes identical
 bytes on every run.
 """
 
+import hashlib
 import os
 import shutil
 
@@ -29,9 +30,22 @@ OUTPUT_DIR = "/output"
 OUTPUT = os.path.join(OUTPUT_DIR, "entry.png")
 
 
+def _sha256(path: str) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def main() -> None:
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     shutil.copyfile(SOURCE, OUTPUT)
+    if _sha256(SOURCE) != _sha256(OUTPUT):
+        raise SystemExit(
+            "error: copy verification failed — /output/entry.png "
+            "does not match news.png"
+        )
 
 
 if __name__ == "__main__":
